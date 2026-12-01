@@ -1,0 +1,46 @@
+digraph G {
+  graph [rankdir=TB, splines=ortho, nodesep=0.55, ranksep=0.95, bgcolor="#FFFFFF", pad=0.35, fontname="Arial", fontcolor="#0F172A", newrank=true, compound=true];
+  node [shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#334155", fontname="Arial", fontsize=11, fontcolor="#0F172A", penwidth=1.4, margin="0.12,0.08"];
+  edge [color="#334155", fontname="Arial", fontsize=9, fontcolor="#475569", penwidth=1.6, arrowhead=vee, arrowsize=0.8];
+  label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="center"><font point-size="19"><b>Nível 0 — Contexto do Drone DJI Mini 4 Pro</b></font></td></tr><tr><td align="center"><font point-size="10.5" color="#475569">Visão caixa-preta: fronteira do sistema e interfaces externas</font></td></tr></table>>;
+  labelloc=t;
+  labeljust=c;
+
+  subgraph cluster_frame {
+    label=<<b>«ibd»</b> ContextoNivel0 — Nível 0>;
+    labeljust=l;
+    labelloc=t;
+    fontsize=11;
+    fontcolor="#334155";
+    style="rounded,filled";
+    fillcolor="#FFFFFF";
+    color="#334155";
+    penwidth=1.2;
+    margin=14;
+
+  "drone" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#0F172A" point-size="14"><b>Drone DJI Mini 4 Pro</b></font></td></tr><tr><td align="left"><font point-size="10">• Camera, sensores, firmware de missao, motores e helices</font></td></tr><tr><td align="left"><font point-size="10">• Decolagem a 1,80 m, quadrado de 1,50 m e 60 s em cada vertice</font></td></tr><tr><td align="left"><font point-size="10">• Aproximacao a 0 &lt; d &lt;= 0,05 m por 60 s</font></td></tr></table>>, color="#0F172A", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.8];
+  "operador" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#9F1239" point-size="11"><b>Operador</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Comandos de inicio e interrupcao</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Indicadores locais</font></td></tr></table>>, color="#9F1239", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "estacao" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#0F766E" point-size="11"><b>Estação de Solo</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Comandos e parametros via Mobile SDK</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Telemetria e logs</font></td></tr></table>>, color="#0F766E", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "simulador" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#1D4ED8" point-size="11"><b>Simulador (teste)</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Cena sintetica</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Verdade de referencia nao vai ao algoritmo</font></td></tr></table>>, color="#1D4ED8", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "bateria" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#B45309" point-size="11"><b>Bateria de Voo</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Bateria de voo inteligente do Mini 4 Pro</font></td></tr></table>>, color="#B45309", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "ambiente" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#6D28D9" point-size="11"><b>Ambiente (sala)</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Paredes, piso, mobiliario e iluminacao</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Baloes alvo e nao alvo</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Pressao e vento</font></td></tr></table>>, color="#6D28D9", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+
+    { rank=same; simulador; operador; }
+    { rank=same; bateria; drone; ambiente; }
+    { rank=same; estacao; }
+
+  "operador" -> "drone" [color="#9F1239"];
+  "drone" -> "operador" [color="#0F766E", constraint=false];
+  "estacao" -> "drone" [color="#9F1239", constraint=false];
+  "drone" -> "estacao" [color="#0F766E"];
+  "simulador" -> "drone" [color="#1D4ED8"];
+  "drone" -> "simulador" [color="#1D4ED8", constraint=false];
+  "ambiente" -> "drone" [color="#1D4ED8", constraint=false];
+  "bateria" -> "drone" [color="#B45309"];
+  "drone" -> "ambiente" [color="#6D28D9"];
+
+    estacao -> legend [style=invis, weight=0];
+    { rank=sink; legend; }
+    legend [shape=plaintext, style="", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="4"><tr><td align="left"><font point-size="9"><b>Legenda:</b></font></td><td align="left"><font color="#B45309" point-size="10">━━</font> <font point-size="9" color="#475569">Energia</font></td><td align="left"><font color="#1D4ED8" point-size="10">━━</font> <font point-size="9" color="#475569">Sensoriamento</font></td><td align="left"><font color="#9F1239" point-size="10">━━</font> <font point-size="9" color="#475569">Comando</font></td><td align="left"><font color="#0F766E" point-size="10">━━</font> <font point-size="9" color="#475569">Telemetria / status</font></td><td align="left"><font color="#6D28D9" point-size="10">━━</font> <font point-size="9" color="#475569">Saída física</font></td></tr></table>>];
+  }
+}

@@ -1,0 +1,45 @@
+digraph G {
+  graph [rankdir=TB, splines=ortho, nodesep=0.55, ranksep=0.95, bgcolor="#FFFFFF", pad=0.35, fontname="Arial", fontcolor="#0F172A", newrank=true, compound=true];
+  node [shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#334155", fontname="Arial", fontsize=11, fontcolor="#0F172A", penwidth=1.4, margin="0.12,0.08"];
+  edge [color="#334155", fontname="Arial", fontsize=9, fontcolor="#475569", penwidth=1.6, arrowhead=vee, arrowsize=0.8];
+  label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="center"><font point-size="19"><b>Nível 0 — Contexto do Drone DJI F450</b></font></td></tr><tr><td align="center"><font point-size="10.5" color="#475569">Visão caixa-preta: fronteira do sistema e interfaces externas</font></td></tr></table>>;
+  labelloc=t;
+  labeljust=c;
+
+  subgraph cluster_frame {
+    label=<<b>«ibd»</b> ContextoNivel0 — Nível 0>;
+    labeljust=l;
+    labelloc=t;
+    fontsize=11;
+    fontcolor="#334155";
+    style="rounded,filled";
+    fillcolor="#FFFFFF";
+    color="#334155";
+    penwidth=1.2;
+    margin=14;
+
+  "drone" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#0F172A" point-size="14"><b>Drone DJI F450</b></font></td></tr><tr><td align="left"><font point-size="10">• Controlador de voo, ESCs, motores e hélices</font></td></tr><tr><td align="left"><font point-size="10">• IMU, barômetro, magnetômetro e GNSS</font></td></tr><tr><td align="left"><font point-size="10">• Rádio RC, telemetria e indicadores</font></td></tr></table>>, color="#0F172A", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.8];
+  "piloto" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#9F1239" point-size="11"><b>Piloto</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Rádio controle 2,4 GHz</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Indicadores locais</font></td></tr></table>>, color="#9F1239", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "estacao" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#0F766E" point-size="11"><b>Estação de Solo</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Comandos e parâmetros</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Telemetria</font></td></tr></table>>, color="#0F766E", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "gnss" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#1D4ED8" point-size="11"><b>Constelação GNSS</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Sinais L1/L2</font></td></tr></table>>, color="#1D4ED8", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "bateria" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#B45309" point-size="11"><b>Bateria LiPo</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">LiPo 3S/4S</font></td></tr></table>>, color="#B45309", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+  "ambiente" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#6D28D9" point-size="11"><b>Ambiente</b></font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Pressão, vento e campo magnético</font></td></tr><tr><td align="left"><font point-size="9" color="#475569">Gravidade e reação aerodinâmica</font></td></tr></table>>, color="#6D28D9", fontcolor="#0F172A", style="rounded,dashed,filled", fillcolor="#F8FAFC", penwidth=1.2];
+
+    { rank=same; gnss; piloto; }
+    { rank=same; bateria; drone; ambiente; }
+    { rank=same; estacao; }
+
+  "piloto" -> "drone" [color="#9F1239"];
+  "drone" -> "piloto" [color="#0F766E", constraint=false];
+  "estacao" -> "drone" [color="#9F1239", constraint=false];
+  "drone" -> "estacao" [color="#0F766E"];
+  "gnss" -> "drone" [color="#1D4ED8"];
+  "ambiente" -> "drone" [color="#1D4ED8", constraint=false];
+  "bateria" -> "drone" [color="#B45309"];
+  "drone" -> "ambiente" [color="#6D28D9"];
+
+    estacao -> legend [style=invis, weight=0];
+    { rank=sink; legend; }
+    legend [shape=plaintext, style="", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="4"><tr><td align="left"><font point-size="9"><b>Legenda:</b></font></td><td align="left"><font color="#B45309" point-size="10">━━</font> <font point-size="9" color="#475569">Energia</font></td><td align="left"><font color="#1D4ED8" point-size="10">━━</font> <font point-size="9" color="#475569">Sensoriamento</font></td><td align="left"><font color="#9F1239" point-size="10">━━</font> <font point-size="9" color="#475569">Comando</font></td><td align="left"><font color="#0F766E" point-size="10">━━</font> <font point-size="9" color="#475569">Telemetria / status</font></td><td align="left"><font color="#6D28D9" point-size="10">━━</font> <font point-size="9" color="#475569">Saída física</font></td></tr></table>>];
+  }
+}

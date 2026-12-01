@@ -1,0 +1,60 @@
+digraph G {
+  graph [rankdir=TB, splines=ortho, nodesep=0.55, ranksep=0.95, bgcolor="#FFFFFF", pad=0.35, fontname="Arial", fontcolor="#0F172A", newrank=true, compound=true];
+  node [shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#334155", fontname="Arial", fontsize=11, fontcolor="#0F172A", penwidth=1.4, margin="0.12,0.08"];
+  edge [color="#334155", fontname="Arial", fontsize=9, fontcolor="#475569", penwidth=1.6, arrowhead=vee, arrowsize=0.8];
+  label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="center"><font point-size="19"><b>Nível 1 — Decomposição Funcional do Drone DJI F450</b></font></td></tr><tr><td align="center"><font point-size="10.5" color="#475569">Sete macroblocos funcionais e fluxos internos; as cores das setas seguem a legenda</font></td></tr></table>>;
+  labelloc=t;
+  labeljust=c;
+
+  subgraph cluster_frame {
+    label=<<b>«ibd»</b> DroneNivel1 — Nível 1>;
+    labeljust=l;
+    labelloc=t;
+    fontsize=11;
+    fontcolor="#334155";
+    style="rounded,filled";
+    fillcolor="#FFFFFF";
+    color="#334155";
+    penwidth=1.2;
+    margin=14;
+
+  "energia" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="3"><tr><td align="left" colspan="3"><font color="#B45309" point-size="12"><b>1. Sistema de Energia</b></font></td></tr><tr><td align="left"><font point-size="10">• Armazena energia (bateria LiPo)</font></td><td align="left"><font point-size="10">• Regula e distribui alimentação</font></td><td align="left"><font point-size="10">• Monitora tensão, corrente e carga</font></td></tr></table>>, color="#B45309", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.5];
+  "sensoriamento" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#1D4ED8" point-size="12"><b>2. Sistema de Sensoriamento</b></font></td></tr><tr><td align="left"><font point-size="10">• Mede o estado do drone e do ambiente</font></td></tr><tr><td align="left"><font point-size="10">• IMU, magnetômetro, barômetro, GPS e outros sensores</font></td></tr></table>>, color="#1D4ED8", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.5];
+  "processamento" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#9F1239" point-size="12"><b>3. Sistema de Processamento e Controle</b></font></td></tr><tr><td align="left"><font point-size="10">• Executa o firmware de voo</font></td></tr><tr><td align="left"><font point-size="10">• Realiza fusão sensorial</font></td></tr><tr><td align="left"><font point-size="10">• Estima posição e atitude</font></td></tr><tr><td align="left"><font point-size="10">• Executa algoritmos de controle e missão</font></td></tr></table>>, color="#9F1239", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.5];
+  "atuacao" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#6D28D9" point-size="12"><b>5. Sistema de Atuação</b></font></td></tr><tr><td align="left"><font point-size="10">• ESCs convertem comandos em potência</font></td></tr><tr><td align="left"><font point-size="10">• Rotacionam as hélices</font></td></tr><tr><td align="left"><font point-size="10">• Produzem empuxo e torque</font></td></tr></table>>, color="#6D28D9", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.5];
+  "estrutura" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#334155" point-size="12"><b>6. Estrutura Mecânica</b></font></td></tr><tr><td align="left"><font point-size="10">• Chassi, braços e suportes</font></td></tr><tr><td align="left"><font point-size="10">• Sustenta os componentes</font></td></tr><tr><td align="left"><font point-size="10">• Absorve esforços</font></td></tr></table>>, color="#334155", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.5];
+  "comunicacao" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#9F1239" point-size="12"><b>4. Sistema de Comunicação</b></font></td></tr><tr><td align="left"><font point-size="10">• Recebe comandos do rádio controle</font></td></tr><tr><td align="left"><font point-size="10">• Envia e recebe telemetria</font></td></tr><tr><td align="left"><font point-size="10">• Permite atualização de parâmetros</font></td></tr></table>>, color="#9F1239", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.5];
+  "cargaUtil" [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font color="#0F766E" point-size="12"><b>7. Carga Útil (Payload)</b></font></td></tr><tr><td align="left"><font point-size="10">• Equipamentos da missão (câmera, sensores etc.)</font></td></tr><tr><td align="left"><font point-size="10">• Compartilha energia e comunicação</font></td></tr></table>>, color="#0F766E", fontcolor="#0F172A", style="rounded,filled", fillcolor="#FFFFFF", penwidth=1.5];
+
+    usuario [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font point-size="9"><b>Comandos do usuário</b></font></td></tr><tr><td align="left"><font point-size="8" color="#475569">(Rádio Controle / Estação de Solo)</font></td></tr></table>>, style="rounded,dashed,filled", fillcolor="#F8FAFC", color="#64748B", penwidth=1.1];
+    telemetria_ext [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font point-size="9"><b>Telemetria</b></font></td></tr><tr><td align="left"><font point-size="8" color="#475569">(Estação de Solo)</font></td></tr></table>>, style="rounded,dashed,filled", fillcolor="#F8FAFC", color="#64748B", penwidth=1.1];
+    ambiente_ext [label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="2"><tr><td align="left"><font point-size="9"><b>Ambiente</b></font></td></tr></table>>, style="rounded,dashed,filled", fillcolor="#F8FAFC", color="#64748B", penwidth=1.1];
+
+    { rank=same; energia; }
+    { rank=same; sensoriamento; processamento; atuacao; estrutura; }
+    { rank=same; usuario; comunicacao; cargaUtil; ambiente_ext; }
+    { rank=same; telemetria_ext; }
+
+  "energia" -> "atuacao" [color="#B45309"];
+  "energia" -> "sensoriamento" [color="#B45309"];
+  "energia" -> "comunicacao" [color="#B45309"];
+  "energia" -> "processamento" [color="#B45309"];
+  "energia" -> "cargaUtil" [color="#B45309"];
+  "sensoriamento" -> "processamento" [color="#1D4ED8"];
+  "comunicacao" -> "processamento" [color="#9F1239", constraint=false];
+  "processamento" -> "atuacao" [color="#9F1239"];
+  "processamento" -> "comunicacao" [color="#0F766E"];
+  "cargaUtil" -> "comunicacao" [color="#1D4ED8"];
+
+    usuario -> comunicacao [color="#9F1239"];
+    comunicacao -> telemetria_ext [color="#0F766E"];
+    atuacao -> ambiente_ext [color="#6D28D9"];
+
+    atuacao -> estrutura [style=invis, weight=10];
+    comunicacao -> cargaUtil [style=invis, weight=5];
+    cargaUtil -> ambiente_ext [style=invis, weight=5];
+    telemetria_ext -> legend [style=invis, weight=0];
+    { rank=sink; legend; }
+    legend [shape=plaintext, style="", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="4"><tr><td align="left"><font point-size="9"><b>Legenda:</b></font></td><td align="left"><font color="#B45309" point-size="10">━━</font> <font point-size="9" color="#475569">Energia</font></td><td align="left"><font color="#1D4ED8" point-size="10">━━</font> <font point-size="9" color="#475569">Informação</font></td><td align="left"><font color="#9F1239" point-size="10">━━</font> <font point-size="9" color="#475569">Controle</font></td><td align="left"><font color="#0F766E" point-size="10">━━</font> <font point-size="9" color="#475569">Telemetria</font></td><td align="left"><font color="#6D28D9" point-size="10">━━</font> <font point-size="9" color="#475569">Saída física</font></td></tr></table>>];
+  }
+}

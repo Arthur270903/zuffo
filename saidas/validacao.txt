@@ -1,0 +1,20 @@
+$ sysml -strict -validate saidas/missao_baloes_niveis.sysml saidas/nivel_n.sysml
+✓ package MissaoBaloesMini4Pro
+✓ package MissaoBaloesNivelN
+✓ saidas/missao_baloes_niveis.sysml, saidas/nivel_n.sysml: no errors
+
+$ sysml -e MissaoBaloesMini4Pro::Nivel0
+✓ MissaoBaloesMini4Pro::Nivel0
+  = Instance(ID: 1)
+$ sysml -e MissaoBaloesMini4Pro::Nivel1
+✓ MissaoBaloesMini4Pro::Nivel1
+  = Instance(ID: 1)
+$ sysml -e MissaoBaloesNivelN::Nivel2
+✓ MissaoBaloesNivelN::Nivel2
+  = Instance(ID: 1)
+$ sysml -e MissaoBaloesNivelN::Nivel3
+✓ MissaoBaloesNivelN::Nivel3
+  = Instance(ID: 1)
+$ sysml -e MissaoBaloesNivelN::Nivel4
+✓ MissaoBaloesNivelN::Nivel4
+  = Instance(ID: 1)
