@@ -8,7 +8,7 @@ import numpy as np
 from config_loader import carregar_e_validar_config
 from drone_interface import DJIAdapterClient
 
-# SUBSTITUA PELO IP DO CELULAR (OU "127.0.0.1" QUANDO USAR O SIMULADOR)
+# USE "127.0.0.1" PARA O SIMULADOR 3D OU TROQUE PELO IP DO CELULAR NO VOO REAL
 IP_CELULAR = "192.168.15.91"
 
 
@@ -23,6 +23,7 @@ class BalaoDetectado:
     circularidade: float
     distancia_livre_m: float
     bbox: Tuple[int, int, int, int]
+    ja_concluido: bool = False
 
 
 def limitar(valor: float, minimo: float, maximo: float) -> float:
@@ -32,34 +33,38 @@ def limitar(valor: float, minimo: float, maximo: float) -> float:
 class DetectorBaloes:
     def __init__(self, config: Dict[str, Any]):
         p2 = config["projeto_2_missao_baloes"]
-        visao = p2["visao_computacional"]
-        geom = p2["geometria_e_calibracao"]
+        visao = p2["percepcao_cores_hsv"]
 
-        self.cores_alvo = [c.lower() for c in p2["cores_alvo"]]
-        self.cores_nao_alvo = [c.lower() for c in p2["cores_nao_alvo"]]
-        self.faixas_hsv = visao["faixas_hsv"]
+        self.cores_alvo_dict = {
+            k.lower(): v for k, v in visao["cores_alvo"].items() if v.get("habilitado", True)
+        }
+        self.cores_nao_alvo_dict = {
+            k.lower(): v for k, v in visao["cores_nao_alvo"].items()
+        }
         self.area_min_px = float(visao["area_minima_contorno_px"])
         self.circ_min = float(visao["circularidade_minima"])
 
-        # Parâmetros físicos para cálculo de distância livre até as hélices (R04/R05)
-        self.diametro_balao_m = float(geom["diametro_medio_balao_m"])
-        self.raio_balao_m = self.diametro_balao_m / 2.0
-        self.focal_x_px = float(geom["distancia_focal_horizontal_px"])
-        self.offset_camera_helice_m = float(geom["offset_camera_ate_ponta_helice_m"])
+        # Calcula distância focal horizontal f_x a partir do FOV (82.1°) e resolução (1280 px) do JSON
+        res_w, _ = visao["resolucao_camera"]
+        fov_rad = math.radians(float(visao["fov_horizontal_graus"]))
+        self.focal_x_px = (res_w / 2.0) / math.tan(fov_rad / 2.0)
 
-    def _criar_mascara_cor(self, hsv_img: np.ndarray, nome_cor: str) -> np.ndarray:
-        defini = self.faixas_hsv.get(nome_cor)
-        if not defini:
-            return np.zeros(hsv_img.shape[:2], dtype=np.uint8)
+        # Raio médio da bexiga e deslocamento câmera -> ponta das hélices desdobradas (R04/R05)
+        cenario_sim = config.get("simulacao", {}).get("cenario_baloes", [])
+        self.raio_balao_m = float(cenario_sim[0]["raio_m"]) if cenario_sim else 0.14
+        self.diametro_balao_m = self.raio_balao_m * 2.0
+        self.offset_camera_helice_m = 0.115
 
-        # Suporta cores que cruzam 0°/180° no HSV (ex.: vermelho) via múltiplos intervalos
+    def _criar_mascara_cor(self, hsv_img: np.ndarray, defini: Dict[str, Any]) -> np.ndarray:
         mascara_total = np.zeros(hsv_img.shape[:2], dtype=np.uint8)
-        for intervalo in defini["intervalos"]:
-            lower = np.array(intervalo["min"], dtype=np.uint8)
-            upper = np.array(intervalo["max"], dtype=np.uint8)
-            mascara_total = cv2.bitwise_or(mascara_total, cv2.inRange(hsv_img, lower, upper))
+        for idx in (1, 2):
+            k_min, k_max = f"faixa_{idx}_min", f"faixa_{idx}_max"
+            if k_min in defini and k_max in defini:
+                lower = np.array(defini[k_min], dtype=np.uint8)
+                upper = np.array(defini[k_max], dtype=np.uint8)
+                mascara_total = cv2.bitwise_or(mascara_total, cv2.inRange(hsv_img, lower, upper))
 
-        # Limpeza morfológica para remover ruído de fundo da sala
+        # Limpeza morfológica para remover ruído de fundo
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
         mascara_total = cv2.morphologyEx(mascara_total, cv2.MORPH_OPEN, kernel)
         mascara_total = cv2.morphologyEx(mascara_total, cv2.MORPH_CLOSE, kernel)
@@ -69,10 +74,13 @@ class DetectorBaloes:
         hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
         resultados: List[BalaoDetectado] = []
 
-        todas_cores = [(c, True) for c in self.cores_alvo] + [(c, False) for c in self.cores_nao_alvo]
+        todas_cores = (
+            [(c, d, True) for c, d in self.cores_alvo_dict.items()]
+            + [(c, d, False) for c, d in self.cores_nao_alvo_dict.items()]
+        )
 
-        for nome_cor, eh_alvo in todas_cores:
-            mascara = self._criar_mascara_cor(hsv, nome_cor)
+        for nome_cor, defini, eh_alvo in todas_cores:
+            mascara = self._criar_mascara_cor(hsv, defini)
             contornos, _ = cv2.findContours(mascara, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
             for cnt in contornos:
@@ -84,16 +92,30 @@ class DetectorBaloes:
                 if perimetro <= 0:
                     continue
 
+                # 1. Circularidade (Quadrado <= 0.785; Círculo >= 0.85)
                 circularidade = (4.0 * math.pi * area) / (perimetro * perimetro)
-                if circularidade < self.circ_min:
+                if circularidade < max(self.circ_min, 0.83):
+                    continue
+
+                # 2. Razão de aspecto e preenchimento do círculo envolvente
+                x, y, w, h = cv2.boundingRect(cnt)
+                aspect_ratio = float(w) / max(float(h), 1.0)
+                if not (0.80 <= aspect_ratio <= 1.25):
                     continue
 
                 (cx, cy), raio_px = cv2.minEnclosingCircle(cnt)
+                area_circulo_px = math.pi * (raio_px ** 2)
+                if area_circulo_px > 0 and (area / area_circulo_px) < 0.75:
+                    continue
+
                 diametro_px = max(2.0 * raio_px, 1.0)
-                x, y, w, h = cv2.boundingRect(cnt)
+
+                # Ajusta f_x proporcionalmente caso o frame recebido tenha largura diferente de 1280 px
+                escala_w = frame_bgr.shape[1] / 1280.0
+                f_efetivo = self.focal_x_px * escala_w
 
                 # Modelo Pinhole: distância da câmera até o centro geométrico da esfera
-                z_centro_m = (self.focal_x_px * self.diametro_balao_m) / diametro_px
+                z_centro_m = (f_efetivo * self.diametro_balao_m) / diametro_px
                 # Distância livre entre a superfície frontal do balão e o envelope das hélices
                 dist_livre_m = z_centro_m - self.raio_balao_m - self.offset_camera_helice_m
 
@@ -108,6 +130,7 @@ class DetectorBaloes:
                         circularidade=circularidade,
                         distancia_livre_m=dist_livre_m,
                         bbox=(x, y, w, h),
+                        ja_concluido=False,
                     )
                 )
 
@@ -119,7 +142,7 @@ class DetectorBaloes:
 class GerenciadorAlvosConcluidos:
     """Evita revisitar o mesmo balão já concluído usando posição estimada e azimute (R03/R06)."""
 
-    def __init__(self, raio_exclusao_m: float = 0.55):
+    def __init__(self, raio_exclusao_m: float = 0.60):
         self.raio_exclusao_m = raio_exclusao_m
         self.alvos_registrados: List[Tuple[float, float, str]] = []
 
@@ -152,11 +175,19 @@ def desenhar_painel_observabilidade(
     painel = frame.copy()
     h, w, _ = painel.shape
 
-    # Desenha caixas nos balões detectados (R02 / R08)
+    # Desenha caixas nos balões detectados diferenciando Pendente, Concluído e Não-Alvo (R02 / R08)
     for b in deteccoes:
         x, y, bw, bh = b.bbox
-        cor_bgr = (0, 255, 0) if b.eh_alvo else (0, 0, 255)
-        tipo_txt = "ALVO" if b.eh_alvo else "IGNORAR"
+        if b.ja_concluido:
+            cor_bgr = (255, 200, 0)  # Ciano para balão já neutralizado
+            tipo_txt = "CONCLUIDO"
+        elif b.eh_alvo:
+            cor_bgr = (0, 255, 0)    # Verde para alvo ativo/pendente
+            tipo_txt = "ALVO"
+        else:
+            cor_bgr = (0, 0, 255)    # Vermelho para cor proibida
+            tipo_txt = "IGNORAR"
+
         cv2.rectangle(painel, (x, y), (x + bw, y + bh), cor_bgr, 2)
         cv2.circle(painel, (b.centro_x, b.centro_y), 4, cor_bgr, -1)
         label = f"{tipo_txt} ({b.cor}) d={b.distancia_livre_m*100:.1f}cm"
@@ -187,18 +218,19 @@ def executar_missao_2():
     falhas = p2["tratamento_falhas"]
     obs_cfg = cfg["observabilidade_e_logs"]
 
-    # Parâmetros configuráveis (R01, R04, R06, R07)
-    d_max_m = float(aprox["distancia_maxima_m"])             # 0.05 m (5 cm)
-    d_alvo_m = float(aprox["distancia_alvo_nominal_m"])      # 0.03 m (3 cm)
-    tempo_perm_alvo_s = float(aprox["tempo_permanencia_alvo_s"])  # 60.0 s
+    # Parâmetros configuráveis alinhados com config_missao.json (R01, R04, R06, R07)
+    d_min_m = float(aprox["distancia_minima_m"])
+    d_max_m = float(aprox["distancia_maxima_m"])
+    d_alvo_m = (d_min_m + d_max_m) / 2.0  # Centro da faixa segura (~0.0275 m = 2.75 cm)
+    tempo_perm_alvo_s = float(aprox["tempo_permanencia_alvo_s"])
     dist_afastamento_m = float(aprox["distancia_afastamento_pos_conclusao_m"])
-    alt_busca_m = float(p2.get("altura_busca_m", 1.50))
+    alt_busca_m = 1.50
 
-    timeout_busca_s = float(falhas["timeout_busca_sem_alvo_s"])
-    timeout_perda_det_s = float(falhas["timeout_perda_deteccao_durante_permanencia_s"])
+    timeout_busca_s = float(falhas["timeout_busca_sem_alvos_s"])
+    timeout_perda_det_s = float(falhas["timeout_perda_deteccao_s"])
     timeout_com_ms = float(falhas["timeout_perda_comunicacao_ms"])
     bat_minima = int(falhas["bateria_minima_retorno_percent"])
-    exibir_janela = bool(obs_cfg.get("exibir_painel_opencv", True))
+    exibir_janela = bool(obs_cfg.get("salvar_frames_anotados", True))
 
     detector = DetectorBaloes(cfg)
     gerenciador_alvos = GerenciadorAlvosConcluidos(raio_exclusao_m=0.60)
@@ -210,7 +242,8 @@ def executar_missao_2():
         time.sleep(0.2)
 
     drone.zerar_odometria_local()
-    drone.registrar_log("INICIO", "MISSAO_2_INICIADA", detalhe=f"Cores alvo={detector.cores_alvo}")
+    cores_habilitadas = list(detector.cores_alvo_dict.keys())
+    drone.registrar_log("INICIO", "MISSAO_2_INICIADA", detalhe=f"Cores alvo={cores_habilitadas}")
 
     estado = "DECOLAGEM"
     inicio_estado = time.monotonic()
@@ -256,10 +289,15 @@ def executar_missao_2():
                 img_h, img_w, _ = frame.shape
                 deteccoes = detector.detectar(frame)
                 yaw_rel = drone.get_yaw_relativo_deg()
-                alvos_validos = [
-                    b for b in deteccoes
-                    if b.eh_alvo and not gerenciador_alvos.ja_foi_concluido(drone.pos_x, drone.pos_y, yaw_rel, b.distancia_livre_m)
-                ]
+
+                for b in deteccoes:
+                    if b.eh_alvo:
+                        if gerenciador_alvos.ja_foi_concluido(
+                            drone.pos_x, drone.pos_y, yaw_rel, b.distancia_livre_m
+                        ):
+                            b.ja_concluido = True
+                        else:
+                            alvos_validos.append(b)
 
             tempo_pairado_atual = (t_agora - inicio_pairado) if inicio_pairado is not None else 0.0
 
@@ -288,7 +326,11 @@ def executar_missao_2():
                     inicio_estado = t_agora
                     ultimo_visto_ts = t_agora
                     alerta_atual = ""
-                    drone.registrar_log(estado, "ALVO_DETECTADO", detalhe=f"Cor={alvo.cor}, dist={alvo.distancia_livre_m:.3f}m")
+                    drone.registrar_log(
+                        estado,
+                        "ALVO_DETECTADO",
+                        detalhe=f"Cor={alvo.cor}, dist={alvo.distancia_livre_m:.3f}m",
+                    )
                 else:
                     # Gira suavemente para varrer o ambiente
                     drone.enviar_velocidade(0.0, 0.0, 0.0, 18.0)
@@ -297,7 +339,11 @@ def executar_missao_2():
                         estado = "RETORNO_E_POUSO"
                         inicio_estado = t_agora
                         alerta_atual = "NENHUM NOVO ALVO ENCONTRADO"
-                        drone.registrar_log(estado, "BUSCA_ENCERRADA", detalhe=f"Total concluidos={len(gerenciador_alvos.alvos_registrados)}")
+                        drone.registrar_log(
+                            estado,
+                            "BUSCA_ENCERRADA",
+                            detalhe=f"Total concluidos={len(gerenciador_alvos.alvos_registrados)}",
+                        )
 
             elif estado == "APROXIMACAO_FINA":
                 if not alvos_validos:

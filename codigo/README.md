@@ -1,4 +1,4 @@
-# PSI3442 — Documentação da Aplicação de Missão e da pasta `codigo`
+# PSI3442 - Documentação da Aplicação
 
 ## 1. Visão geral do sistema
 
@@ -56,6 +56,7 @@ codigo/
 ├── drone_interface.py
 ├── missao_baloes.py
 ├── missao_quadrado.py
+├── simulador_3d.py
 ├── teste_app_bancada.py
 └── PSI3442_Mini4Adapter.zip
 ```
@@ -64,7 +65,7 @@ A pasta reúne quatro tipos de arquivos:
 
 - **Configuração:** `config_missao.json`
 - **Infraestrutura compartilhada:** `config_loader.py` e `drone_interface.py`
-- **Execução e validação:** `missao_quadrado.py`, `missao_baloes.py` e `teste_app_bancada.py`
+- **Execução, simulação e validação:** `missao_quadrado.py`, `missao_baloes.py`, `simulador_3d.py` e `teste_app_bancada.py`
 - **ZIP do aplicativo:** `PSI3442_Mini4Adapter.zip`
 
 As missões reutilizam a infraestrutura comum, evitando duplicar a comunicação com o celular, a leitura de telemetria e o registro de dados.
@@ -208,7 +209,7 @@ Se o alvo desaparecer ou a distância sair da faixa durante a permanência, o te
 **Painel de observabilidade**
 A missão deve exibir uma janela OpenCV com:
 - Vídeo ao vivo.
-- Bounding boxes verdes para alvos e vermelhas para objetos não alvo.
+- Bounding boxes verdes para alvos, azul para balões concluídos e vermelhas para objetos não-alvo.
 - Estado atual da máquina de estados.
 - Distância livre estimada.
 - Cronômetro de permanência.
@@ -231,6 +232,25 @@ Comandos usados no ensaio:
 - `SET_VELOCITY`
 - `SET_OBSTACLE_AVOIDANCE`
 - `LAND`
+
+### 2.7. `simulador_3d.py` - Gêmeo Digital e Simulação 3D
+
+Permite validar a lógica completa de `missao_quadrado.py` e `missao_baloes.py` diretamente no computador, sem necessidade de conectar a aeronave física ou o celular Android.
+
+**Arquitetura e funcionamento**
+- **Emulação do Adaptador Android:** sobe localmente um servidor WebSocket na porta `8080` (enviando telemetria a ~20 Hz e processando comandos de voo) e um servidor HTTP MJPEG na porta `8081`.
+- **Física cinemática 3D:** integra a posição `(x, y, z)` e orientação do drone com dinâmica de 1ª ordem e ruído gaussiano leve configurável.
+- **Renderização dupla em OpenCV:**
+  - *Esquerda (Câmera frontal):* projeta os balões e objetos distratores usando modelo *pinhole* 3D $\rightarrow$ 2D com a mesma distância focal configurada no JSON.
+  - *Direita (Visão externa 3D orbital):* exibe o ambiente em perspectiva com o quadrado de referência do Projeto 1, rastro 3D do drone, balões e um **cronômetro independente de permanência** que monitora o tempo contínuo em cada vértice ou balão (0 a 60s).
+
+**Controles interativos na janela do simulador**
+- `W` / `A` / `S` / `D` e `+` / `-`: orbitar e ajustar o zoom da câmera externa 3D.
+- `1`, `2`, `3`: alternar entre cenários de teste (1 balão-alvo; múltiplos balões + distrator quadrado + cor proibida; ou ausência de alvos).
+- `O`: torna os balões invisíveis.
+- `B`: simula queda crítica de bateria (15%).
+- `R`: reseta para condições iniciais
+- `Q`: encerrar o simulador.
 
 ---
 
@@ -335,4 +355,17 @@ python missao_quadrado.py
 python missao_baloes.py
 ```
 
-Os scripts utilizam os parâmetros de `config_missao.json` e a interface de comunicação definida em `drone_interface.py`. Durante a execução, são apresentados os dados relevantes da missão e gerados registros CSV na pasta `logs/`.
+Os scripts utilizam os parâmetros de `config_missao.json` e a interface de comunicação definida em `drone_interface.py`. Durante a execução, são apresentados os dados relevantes da missão e gerados registros CSV na pasta `logs`.
+
+### 5.4. Execução em Ambiente Simulado (`simulador_3d.py`)
+
+Para testar as missões sem o drone físico:
+
+1. Definir o IP_CELULAR como "127.0.0.1" nos scripts `missao_quadrado.py` e `missao_baloes.py`.
+2. Iniciar o simulador em um primeiro terminal:
+
+```bash
+python simulador_3d.py
+```
+
+3. Em um segundo terminal, executar a missão desejada (ver 5.3).

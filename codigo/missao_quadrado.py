@@ -3,7 +3,7 @@ import time
 from config_loader import carregar_e_validar_config
 from drone_interface import DJIAdapterClient
 
-# IP EXIBIDO NO APP ANDROID
+# USE "127.0.0.1" PARA O SIMULADOR 3D OU TROQUE PELO IP DO CELULAR NO VOO REAL
 IP_CELULAR = "192.168.15.91"
 
 
