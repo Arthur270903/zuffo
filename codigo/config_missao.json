@@ -1,0 +1,129 @@
+{
+  "metadados": {
+    "disciplina": "PSI3442 - Projeto de Sistemas Embarcados",
+    "aeronave": "DJI Mini 4 Pro",
+    "versao_config": "1.0.0",
+    "ponto_referencia_geometrico": "Centro geometrico do chassi (CG), com compensacao das dimensoes externas incluindo helices desdobradas (298 x 373 x 101 mm)",
+    "semente_aleatoria": 42
+  },
+  "projeto_1_familiarizacao": {
+    "descricao": "Quadrado horizontal de 1.50 m a 1.80 m de altura com 60 s de permanencia em cada vertice (P01-P06)",
+    "altura_alvo_m": 1.80,
+    "lado_quadrado_m": 1.50,
+    "sentido_percurso": "anti-horario",
+    "vertices_locais_m": {
+      "A": [0.0, 0.0, 1.80],
+      "B": [1.50, 0.0, 1.80],
+      "C": [1.50, 1.50, 1.80],
+      "D": [0.0, 1.50, 1.80]
+    },
+    "tempo_permanencia_vertice_s": 60.0,
+    "tolerancias_aprovadas": {
+      "posicao_horizontal_xy_m": 0.15,
+      "altura_z_m": 0.10,
+      "velocidade_max_pairado_ms": 0.08,
+      "velocidade_vertical_max_pouso_suave_ms": 0.20,
+      "altura_confirmacao_pouso_m": 0.05
+    },
+    "timeouts_s": {
+      "tempo_max_decolagem": 15.0,
+      "tempo_max_deslocamento_aresta": 20.0,
+      "tempo_max_total_missao": 360.0
+    }
+  },
+  "projeto_2_missao_baloes": {
+    "descricao": "Identificacao, aproximacao (<= 5 cm) e neutralizacao simbolica por 60 s (R01-R09)",
+    "aproximacao_e_permanencia": {
+      "distancia_minima_m": 0.005,
+      "distancia_maxima_m": 0.05,
+      "tempo_permanencia_alvo_s": 60.0,
+      "taxa_amostragem_validacao_hz": 20.0,
+      "incerteza_estimativa_distancia_m": 0.012,
+      "distancia_afastamento_pos_conclusao_m": 0.60
+    },
+    "percepcao_cores_hsv": {
+      "resolucao_camera": [1280, 720],
+      "fov_horizontal_graus": 82.1,
+      "area_minima_contorno_px": 450,
+      "circularidade_minima": 0.65,
+      "cores_alvo": {
+        "vermelho": {
+          "habilitado": true,
+          "faixa_1_min": [0, 120, 70],
+          "faixa_1_max": [10, 255, 255],
+          "faixa_2_min": [170, 120, 70],
+          "faixa_2_max": [180, 255, 255]
+        },
+        "azul": {
+          "habilitado": true,
+          "faixa_1_min": [100, 130, 70],
+          "faixa_1_max": [130, 255, 255]
+        }
+      },
+      "cores_nao_alvo": {
+        "amarelo": {
+          "faixa_1_min": [20, 120, 80],
+          "faixa_1_max": [35, 255, 255]
+        },
+        "verde": {
+          "faixa_1_min": [40, 100, 70],
+          "faixa_1_max": [85, 255, 255]
+        }
+      }
+    },
+    "restricoes_seguranca_e_ambiente": {
+      "volume_permitido_sala_m": {
+        "x_min": -2.50,
+        "x_max": 2.50,
+        "y_min": -2.50,
+        "y_max": 2.50,
+        "z_min": 0.40,
+        "z_max": 2.60
+      },
+      "margem_afastamento_paredes_obstaculos_m": 0.50,
+      "margem_afastamento_baloes_nao_alvo_m": 0.40,
+      "velocidade_max_busca_ms": 0.30,
+      "velocidade_max_aproximacao_fina_ms": 0.10
+    },
+    "tratamento_falhas": {
+      "timeout_perda_deteccao_s": 5.0,
+      "timeout_busca_sem_alvos_s": 45.0,
+      "timeout_perda_comunicacao_ms": 500,
+      "timeout_total_missao_s": 480.0,
+      "bateria_minima_retorno_percent": 25,
+      "bateria_critica_pouso_imediato_percent": 15,
+      "acao_falha_interna": "PAIRAR_E_POUSAR_VERTICALMENTE_NO_LOCAL"
+    }
+  },
+  "simulacao": {
+    "habilitada": false,
+    "escala_tempo": 1.0,
+    "passo_integracao_s": 0.02,
+    "ruido_posicao_std_m": 0.015,
+    "atraso_comunicacao_ms": 40,
+    "cenario_baloes": [
+      {
+        "id": "B01",
+        "cor": "vermelho",
+        "eh_alvo": true,
+        "posicao_m": [1.80, 0.50, 1.60],
+        "raio_m": 0.14,
+        "fixo": true
+      },
+      {
+        "id": "B02",
+        "cor": "amarelo",
+        "eh_alvo": false,
+        "posicao_m": [1.20, -0.80, 1.50],
+        "raio_m": 0.14,
+        "fixo": true
+      }
+    ]
+  },
+  "observabilidade_e_logs": {
+    "diretorio_saida_logs": "./logs",
+    "formato_log": "csv",
+    "frequencia_gravacao_telemetria_hz": 20.0,
+    "salvar_frames_anotados": true
+  }
+}
